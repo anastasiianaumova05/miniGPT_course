@@ -47,7 +47,40 @@ class Attention(nn.Module):
         cos/sin contain positions up to the configured maximum context.
         See assignment.md for exact shapes, scaling and mask direction.
         """
-        raise NotImplementedError("TODO 1: Attention.forward")
+        # B = batch size, T = sequence length, C = embedding dimension
+        B, T, C = x.shape
+
+        # calculating query, key and value projections 
+        H = self.heads # number of attention heads
+        D = C // H # dimensions per head -> 128 / 4 = 32
+
+        # project q, k, v
+        q, k, v = self.qkv(x).split(C, dim=-1)
+
+        # splitting into heads B, T, H, D 
+        q = q.reshape(B, T, H, D).transpose(1, 2) # BTHD –> BHTD 
+        k = k.reshape(B, T, H, D).transpose(1, 2)
+        v = v.reshape(B, T, H, D).transpose(1, 2) 
+
+        # applying RoPE 
+        q = rotate(q, cos[:T], sin[:T])
+        k = rotate(k, cos[:T], sin[:T])
+
+        # calculating scaled attention scores
+        scores = q @ k.transpose(-2, -1) / math.sqrt(D)
+
+        # causal mask
+        mask = torch.triu(torch.ones(T, T, dtype=torch.bool, device=x.device), 
+                            diagonal=1)
+        scores = scores.masked_fill(mask.bool(), float("-inf"))
+
+        # normalizing attention scores
+        weights = scores.float().softmax(dim=-1).to(v.dtype) # softmax
+        y = weights @ v # combining values 
+        y = y.transpose(1, 2).contiguous().view(B, T, C) # merging attention heads 
+
+        # output projection
+        return self.out(y)
 
 
 class Block(nn.Module):
@@ -68,8 +101,21 @@ class Block(nn.Module):
         Use self.activation to select silu (baseline) or gelu (easy variant).
         See assignment.md for the gated feed-forward equation.
         """
-        raise NotImplementedError("TODO 2: Block.forward")
+        x = x + self.attn(self.attn_norm(x), cos, sin) # attention sublayer
+        h = self.ffn_norm(x) #feed forward sublayer 
 
+        gate = self.gate(h)
+        up = self.up(h)
+
+        if self.activation == "silu":
+            gate = F.silu(gate)
+        else:
+            gate = F.gelu(gate)
+
+        h = gate * up
+        x = x + self.down(h)
+
+        return x
 
 class GPT(nn.Module):
     def __init__(self, config):
@@ -100,7 +146,29 @@ class GPT(nn.Module):
         Use the blocks, final RMSNorm and tied embedding/output weights.
         The caller already shifts the targets; do not shift them again.
         """
-        raise NotImplementedError("TODO 3: GPT.forward")
+        # token embeddings
+        x = self.embedding(ids)
+
+        # transformer blocks 
+        for block in self.blocks:
+            x = block(x, self.cos, self.sin)
+
+        # final normalization
+        x = self.norm(x)
+        
+        # output projection using tied embedding weights
+        logits = F.linear(x, self.embedding.weight)
+
+        # next token prediction loss
+        loss = None
+        if targets is not None:
+            loss = F.cross_entropy(
+                logits.reshape(-1, self.config.vocab_size),
+                targets.reshape(-1),
+                ignore_index=-100
+            )
+
+        return logits, loss
 
     @torch.no_grad()
     def generate(self, ids, count, temperature=0.8, top_k=40, stop=None):
