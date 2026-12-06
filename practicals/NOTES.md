@@ -7,7 +7,7 @@ TODO 1 (Attention.forward):
 - https://www.gilesthomas.com/2025/03/llm-from-scratch-9-causal-attention
 - https://livebook.manning.com/wiki/categories/llm/causal+attention
 
-TODO 2 (Block.forward): <add sources, or "formula given in the handout">
+TODO 2 (Block.forward): <add sources>
 
 TODO 3, 4, 5 (GPT.forward, make_targets, train_step): <add sources>
 
@@ -70,20 +70,20 @@ TODO 3, 4, 5 (GPT.forward, make_targets, train_step): <add sources>
   was zeroed. Fixed in commit a8c84d2. Candidate for a test and for the required bug
   demonstration.
 
-## Use of coding agents (draft, edit so it is true for you)
+## Variant run
+- First attempt (job 5878288) cancelled at step ~2,000: the node was shared with
+  other jobs from step ~200 on (0.52 -> 0.75 s/step), projected total ~7 h > 6 h limit.
+  Its first 200 steps ran at the baseline's speed (0.52 s/step), so the code itself is
+  not slower.
+- Restarted as job 5878293 with --time=10:00:00 (same data, seed, steps, schedule).
+- Runtime of the variant is therefore not comparable with the baseline's 5:00:20.
+
+## Use of coding agents
 
 - Claude was used as a tutor: explaining each component, tensor-shape examples, and
   reviewing my code. <state exactly which functions you wrote yourself and which you
   adapted from reference code Claude showed you>
-- Claude also helped with environment setup, GSC and git commands, and reading errors,
+- Claude also was used for the environment setup, GSC and git commands, and reading errors,
   and suggested the untied-embedding change and the diagnostic that exposed the bug above.
 
-## To do
 
-- [ ] Variant run on GSC (runs/a1-variant), check last line: step 30518, tokens 500006912
-- [ ] Three tests in test_student.py, explanations, bug demonstration
-- [ ] Back up runs/a1-variant to the Mac
-- [ ] Package, upload to Hugging Face, check, copy a1-receipt.json
-- [ ] README with run commands, HF link and full revision ID
-- [ ] Report (max 2 pages) and plots (plot-runs)
-- [ ] Email both instructors, subject "final submission: assignment 1"
