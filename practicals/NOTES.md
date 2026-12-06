@@ -46,8 +46,8 @@ TODO 3, 4, 5 (GPT.forward, make_targets, train_step): <add sources>
 
 ## Expected effect (written before the final variant run, 6 Dec 2026)
 
-- Prediction: <your sentence, with a number>
-- Reason: <one or two sentences in your own words>
+- Prediction: the untied model's best validation bits per byte will have no meaningful difference from the tied baseline 
+- Reason: Small vocabulary
 
 ## Evidence so far (laptop, 3 seeds, 500 updates, best validation bits per byte)
 
