@@ -168,7 +168,7 @@ class GPT(nn.Module):
         
         head = self.embedding.weight if self.lm_head is None else self.lm_head.weight
         # output projection using tied embedding weights
-        logits = F.linear(x, self.embedding.weight)
+        logits = F.linear(x, head)
 
         # next token prediction loss
         loss = None
