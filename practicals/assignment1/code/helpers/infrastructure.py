@@ -21,7 +21,7 @@ from helpers.tracking import RunTracker
 
 DEFAULTS = dict(steps=1000, batch_size=16, lr=3e-3, warmup=50,
                 weight_decay=0.1, eval_every=100, seed=0, context=128,
-                layers=4, heads=4, width=128, activation="silu")
+                layers=4, heads=4, width=128, activation="silu", tie_embeddings=1)
 
 
 def select_device(request):
@@ -144,7 +144,7 @@ def _run_training(args, make_targets, train_step, tracker):
     if len(arrays["train"]) <= config["context"] or len(arrays["val"]) < 2:
         raise ValueError("Training split must exceed context length; validation needs at least two tokens")
     torch.manual_seed(config["seed"])
-    model_config = Config(vocab_size=meta["vocab_size"], **{
+    model_config = Config(vocab_size=meta["vocab_size"], tie_embeddings=bool(config["tie_embeddings"]), **{
         key: config[key] for key in ("context", "layers", "heads", "width", "activation")})
     model = GPT(model_config).to(device)
     optimizer = torch.optim.AdamW([

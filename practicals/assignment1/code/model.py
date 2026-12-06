@@ -21,6 +21,7 @@ class Config:
     heads: int = 4
     width: int = 128
     activation: str = "silu"
+    tie_embeddings: bool = True
 
     def __post_init__(self):
         if min(self.vocab_size, self.context, self.layers, self.heads, self.width) < 1:
@@ -136,6 +137,13 @@ class GPT(nn.Module):
         for block in self.blocks:
             for projection in (block.attn.out, block.down):
                 nn.init.normal_(projection.weight, std=0.02 / math.sqrt(2 * config.layers))
+        
+        self.lm_head = None
+        if not config.tie_embeddings:
+            with torch.random.fork_rng(devices=[]):
+                self.lm_head = nn.Linear(config.width, config.vocab_size, bias=False)
+                nn.init.normal_(self.lm_head.weight, std=0.02)
+
 
     def forward(self, ids, targets=None):
         """TODO 3: token IDs -> logits and optional next-token loss.
@@ -146,16 +154,19 @@ class GPT(nn.Module):
         Use the blocks, final RMSNorm and tied embedding/output weights.
         The caller already shifts the targets; do not shift them again.
         """
+        if ids.dim() != 2:
+            raise ValueError("ids must be two-dimensional [B, T]")
+        if not 1 <= ids.shape[1] <= self.config.context:
+            raise ValueError("sequence length must be between 1 and the context size")
+
         # token embeddings
         x = self.embedding(ids)
-
         # transformer blocks 
         for block in self.blocks:
             x = block(x, self.cos, self.sin)
-
-        # final normalization
-        x = self.norm(x)
+        x = self.norm(x) # normalization
         
+        head = self.embedding.weight if self.lm_head is None else self.lm_head.weight
         # output projection using tied embedding weights
         logits = F.linear(x, self.embedding.weight)
 
