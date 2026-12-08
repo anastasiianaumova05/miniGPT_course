@@ -1,0 +1,29 @@
+....F..                                                                  [100%]
+=================================== FAILURES ===================================
+______________ test_untied_embeddings_use_their_own_output_matrix ______________
+
+    def test_untied_embeddings_use_their_own_output_matrix():
+        torch.manual_seed(0)
+        tied = GPT(Config(**SMALL))
+        torch.manual_seed(0)
+        untied = GPT(Config(**SMALL, tie_embeddings=False))
+    
+        assert tied.lm_head is None
+        extra = (sum(p.numel() for p in untied.parameters()) - sum(p.numel() for p in tied.parameters()))
+        assert extra == SMALL["vocab_size"] * SMALL["width"]
+        for name, value in tied.state_dict().items():
+            assert torch.equal(value, untied.state_dict()[name]), name
+        ids = torch.randint(32, (2, 8))
+        _, loss = untied(ids, ids)
+        loss.backward()
+    
+>       assert untied.lm_head.weight.grad is not None
+E       assert None is not None
+E        +  where None = Parameter containing:\ntensor([[-7.3418e-03, -1.9077e-02, -1.6923e-02,  1.3916e-02,  2.1890e-02,\n         -1.0161e-02, ...,\n          5.1496e-03,  2.4006e-02, -6.1776e-03,  2.0372e-04, -1.1737e-02,\n          1.4008e-02]], requires_grad=True).grad
+E        +    where Parameter containing:\ntensor([[-7.3418e-03, -1.9077e-02, -1.6923e-02,  1.3916e-02,  2.1890e-02,\n         -1.0161e-02, ...,\n          5.1496e-03,  2.4006e-02, -6.1776e-03,  2.0372e-04, -1.1737e-02,\n          1.4008e-02]], requires_grad=True) = Linear(in_features=16, out_features=32, bias=False).weight
+E        +      where Linear(in_features=16, out_features=32, bias=False) = GPT(\n  (embedding): Embedding(32, 16)\n  (blocks): ModuleList(\n    (0): Block(\n      (attn_norm): RMSNorm()\n      (ffn_...atures=16, bias=False)\n    )\n  )\n  (norm): RMSNorm()\n  (lm_head): Linear(in_features=16, out_features=32, bias=False)\n).lm_head
+
+assignment1/tests/test_student.py:37: AssertionError
+=========================== short test summary info ============================
+FAILED assignment1/tests/test_student.py::test_untied_embeddings_use_their_own_output_matrix
+1 failed, 6 passed in 1.64s
