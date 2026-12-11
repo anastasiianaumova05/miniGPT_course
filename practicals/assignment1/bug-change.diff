@@ -1,0 +1,5 @@
+--- a/assignment1/code/model.py
++++ b/assignment1/code/model.py
+@@ -169 +169 @@
+-        head = self.embedding.weight if self.lm_head is None else self.lm_head.weight
++        head = self.embedding.weight
