@@ -1,6 +1,7 @@
 # Assignment 1 – small GPT
 
 Fundamentals of LLMs, WS26/27 – Anastasiia Naumova 
+Report: [report.pdf](report.pdf)
 
 I trained a small GPT (4096-token BPE tokenizer, RoPE, RMSNorm) on about 500 million tokens of English web text (FineWeb).
 
